@@ -1,0 +1,56 @@
+# ---------- Secrets / credentials (KHÔNG BAO GIỜ commit) ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+id_rsa*
+id_ed25519*
+*.kubeconfig
+kubeconfig*
+credentials*.json
+service-account*.json
+secrets.*
+*.secret
+*.secrets
+
+# ---------- Terraform ----------
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+
+# ---------- Dependencies ----------
+node_modules/
+.pnp
+.pnp.js
+
+# ---------- Build / test output ----------
+build/
+dist/
+coverage/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+test/k6/*.json
+test/k6/*.csv
+test/k6/results/
+
+# ---------- Docker local override ----------
+docker-compose.override.yml
+
+# ---------- Editor / OS / tooling ----------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+.claude/settings.local.json
