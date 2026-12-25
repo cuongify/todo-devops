@@ -1,0 +1,40 @@
+name : CI/CD todo App
+on:
+  push:
+      branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest # github câp một vm, chay xong thi xoa
+    steps:
+      - uses: actions/checkout@v4 # su dung action chekout git- tai code ve vm
+      - uses: docker/setup-buildx-action@v3 # su dung build source action cua docker multi-platform
+      - uses: docker/login-action@v3 # login docker action
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }} # Lay trong secret cua github action
+          password: ${{ secrets.DOCKERHUB_TOKEN }}    # Lay trong secret cua github action
+      - name: Build and push frontend # Ten step
+        uses: docker/build-push-action@v6 # su dung cong cu build docker va push len docker hub
+        with:
+          context: ./frontend  # Build image su dung Dockerfile ben trong thu muc frondent
+          push: true # Push len docker hub
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/todo-frontend:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/todo-frontend:${{ github.sha }}
+  deploy: 
+    needs: build-and-push  # chi chay khi build thanh cong
+    runs-on: ubuntu-latest # Su dung ban ubuntu moi nhat
+    steps:
+      - name: ssh vao vps va cap nhat 
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            cd ~/todo-devops
+            git pull origin main 
+            docker compose pull backend frontend
+            docker compose up -d --no-build
+            docker image prune -f

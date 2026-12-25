@@ -1,0 +1,80 @@
+- name: Cai dat va deploy Todo app
+  hosts: todo
+  become: true
+  vars_files:
+    - vars.yml
+  vars:
+    app_dir: /home/ubuntu/todo-devops
+  tasks:
+    - name: Tao swap 1GB
+      shell: |
+        fallocate -l 1G /swapfile
+        chmod 600 /swapfile
+        mkswap /swapfile
+        swapon /swapfile
+        echo '/swapfile none swap sw 0 0' >> /etc/fstab
+      args:
+        creates: /swapfile
+    
+    - name: Cai goi co ban
+      apt:
+        name: [git, curl, ca-certificates, acl]
+        update_cache: true # chay apt update truoc khi cai
+    
+    - name: Docker + Docker compose
+      shell: curl -fsSL https://get.docker.com | sh
+      args:
+        creates: /usr/bin/docker # chỉ chạy 1 lần khi chưa có Docker
+    - name: Gioi han dung luong log cua Docker
+      copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          { "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" } }
+      notify: Restart docker
+    - name: Bat docker khi khoi dong
+      service:
+        name: docker
+        state: started
+        enabled: true
+    - name: Cho user ubuntu dung Docker
+      user:
+        name: ubuntu
+        groups: docker
+        append: true
+    - name: Clone / cap nhat source
+      become_user: ubuntu
+      git:
+        repo: "{{ repo_url }}"
+        dest: "{{ app_dir }}"
+        version: main
+        force: true
+    - name: Tạo file env cho backend
+      template:
+        src: templates/backend.env.j2
+        dest: "{{ app_dir }}/backend/.env"
+        owner: ubuntu
+        mode: "0600"
+    - name: Tao env file o root
+      template:
+        src: templates/root.env.j2
+        dest: "{{ app_dir }}/.env"
+        owner: ubuntu
+        mode: "0600"
+    - name: Ap dung thay doi Docker ngay
+      meta: flush_handlers
+    
+    - name: Keo image tu Docker hub
+      command: docker compose pull
+      args:
+        chdir: "{{ app_dir }}"
+    - name: Chay toan bo Container
+      command: docker compose up -d --no-build
+      args:
+        chdir: "{{ app_dir }}"
+    - name: Clean cac image de tiet kiem o dia
+      command: docker image prune -f
+  handlers:
+    - name: Restart docker
+      service:
+        name: docker
+        state: started
