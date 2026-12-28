@@ -6,14 +6,14 @@ on:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest # github câp một vm, chay xong thi xoa
+    runs-on: ubuntu-latest # github vm, using latest ubuntu version
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
       infra: ${{ steps.filter.outputs.infra }}
     steps:
-      - uses: actions/checkout@v4 # su dung action chekout git- tai code ve vm
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v4 # using available action to chekout source code on git
+      - uses: dorny/paths-filter@v3 # filter path to track change on specifix path
         id: filter
         with: 
           filters: | 
