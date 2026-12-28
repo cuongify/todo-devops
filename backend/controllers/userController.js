@@ -6,7 +6,7 @@ import validator from "validator";
 //create token
 const createToken = (id) => {
     return jwt.sign({id}, process.env.JWT_SECRET, {
-        expiresIn: 3 * 24 * 60 * 60
+        expiresIn: 7 * 24 * 60 * 60
     })
 }
 
