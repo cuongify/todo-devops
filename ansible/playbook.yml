@@ -73,6 +73,26 @@
         chdir: "{{ app_dir }}"
     - name: Clean cac image de tiet kiem o dia
       command: docker image prune -f
+    
+    - name: Thu muc chung chi
+      file:
+        path: "{{ app_dir }}/certs"
+        state: directory
+        owner: ubuntu
+        mode: "0700"
+
+    - name: Chung chi Origin Cloudflare
+      copy:
+        content: "{{ origin_cert }}"
+        dest: "{{ app_dir }}/certs/origin.pem"
+        mode: "0644"
+
+    - name: Private key Origin Cloudflare
+      copy:
+        content: "{{ origin_key }}"
+        dest: "{{ app_dir }}/certs/origin.key"
+        mode: "0600"
+      no_log: true
   handlers:
     - name: Restart docker
       service:
