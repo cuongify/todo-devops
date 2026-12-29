@@ -3,7 +3,7 @@ services:
     ports:
       - "443:443"
     volumes:
-      - ./nginx/ssl.conf:/etc/conf.d/ssl.conf:ro
+      - ./nginx/ssl.conf:/etc/nginx/conf.d/ssl.conf:ro
       - ./certs:/etc/nginx/certs:ro
   grafana:
     environment:
