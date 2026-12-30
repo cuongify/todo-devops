@@ -22,7 +22,9 @@ jobs:
             frontend:
               - 'frontend/**'
             infra:
-              - 'docker-compose.ymml'
+              - 'docker-compose.yml'
+              - 'docker-compose.prod.yml'
+              - 'nginx/**'
               - 'monitoring/**'
   build-backend:
     needs: changes
@@ -86,8 +88,13 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
+            set -e
+            # khoa tren VPS de Jenkins va GitHub Actions khong deploy chong nhau
+            exec 9>~/.todo-deploy.lock
+            flock 9
             cd ~/todo-devops
             git pull origin main 
             docker compose pull backend frontend
             docker compose up -d --no-build
+            docker compose restart frontend prometheus
             docker image prune -f

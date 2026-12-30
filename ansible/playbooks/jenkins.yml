@@ -1,0 +1,139 @@
+- name: Cai dat jenkin server
+  hosts: jenkins
+  become: true
+  vars:
+    cert_src_dir: "{{ lookup('env', 'HOME') }}/.secrets/canadan.link"
+    nginx_site: jenkins.canadan.link.conf
+  tasks:
+    - name: Create swap 2G (Build react spend RAM)
+      shell: |
+        fallocate -l 2G /swapfile
+        chmod 600 /swapfile
+        mkswap /swapfile
+        swapon /swapfile
+        echo '/swapfile none swap sw 0 0' >> /etc/fstab
+      args:
+        creates: /swapfile
+
+    - name: Install base package
+      apt:
+        name: [git, curl, ca-certificates]
+        update_cache: true
+    - name: Install Docke Engine
+      shell: curl -fsSL https://get.docker.com | sh
+      args:
+        creates: /usr/bin/docker
+    - name: Turn on Dokcer on startup
+      service:
+        name: docker
+        state: started
+        enabled: true
+    - name: Folder Dockerfile of jenkins
+      file:
+        path: /opt/jenkins-image
+        state: directory
+    - name: Dockerfile jenkins( Docker cli + ssh )       # Create Dockerfile for Jenkins
+      copy:
+        dest: /opt/jenkins-image/Dockerfile
+        content: |
+          FROM jenkins/jenkins:lts-jdk21
+          USER root
+          RUN apt-get update && apt-get install -y openssh-client && rm -rf /var/lib/apt/lists/*
+          COPY --from=docker:cli /usr/local/bin/docker /usr/local/bin/docker
+          COPY --from=docker:cli /usr/local/libexec/docker/cli-plugins /usr/local/libexec/docker/cli-plugins
+          USER jenkins
+    - name: Build Image my jenkins
+      command: docker build -t my-jenkins /opt/jenkins-image
+
+    - name: Run container jenkins
+      shell: |
+        docker inspect jenkins >/dev/null 2>&1 || \
+        docker run -d --name jenkins \
+          --restart unless-stopped -u root -p 8080:8080 \
+          -v jenkins_home:/var/jenkins_home \
+          -v /var/run/docker.sock:/var/run/docker.sock \
+          my-jenkins
+    # initialAdminPassword bi xoa sau khi setup xong, luc do chi con file lastExecVersion
+    - name: Cho Jenkins khoi dong xong
+      command: >-
+        docker exec jenkins sh -c
+        'test -f /var/jenkins_home/secrets/initialAdminPassword ||
+        test -f /var/jenkins_home/jenkins.install.InstallUtil.lastExecVersion'
+      register: jenkins_ready
+      retries: 20
+      delay: 6
+      until: jenkins_ready.rc == 0
+      changed_when: false
+
+    - name: Get init password
+      command: docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+      register: init_pw
+      changed_when: false
+      failed_when: false
+
+    - name: Print password
+      debug:
+        msg: "Mo http://{{ inventory_hostname }}:8080 - mat khau: {{ init_pw.stdout }}"
+      when: init_pw.rc == 0
+
+    # ===== Nginx reverse proxy + HTTPS =====
+    - name: Cai Nginx
+      apt:
+        name: nginx
+        state: present
+
+    - name: Tao thu muc chung chi
+      file:
+        path: /etc/nginx/certs
+        state: directory
+        mode: "0700"
+
+    - name: Chep origin cert tu may local
+      copy:
+        src: "{{ cert_src_dir }}/origin.pem"
+        dest: /etc/nginx/certs/origin.pem
+        mode: "0644"
+      notify: reload nginx
+
+    - name: Chep origin key tu may local
+      copy:
+        src: "{{ cert_src_dir }}/origin.key"
+        dest: /etc/nginx/certs/origin.key
+        mode: "0600"
+      no_log: true
+      notify: reload nginx
+
+    - name: Chep cau hinh site jenkins
+      copy:
+        src: "{{ playbook_dir }}/../../nginx/{{ nginx_site }}"
+        dest: "/etc/nginx/sites-available/{{ nginx_site }}"
+      notify: reload nginx
+
+    - name: Bat site jenkins
+      file:
+        src: "/etc/nginx/sites-available/{{ nginx_site }}"
+        dest: "/etc/nginx/sites-enabled/{{ nginx_site }}"
+        state: link
+      notify: reload nginx
+
+    - name: Tat site mac dinh
+      file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      notify: reload nginx
+
+    - name: Kiem tra cu phap Nginx
+      command: nginx -t
+      changed_when: false
+
+    - name: Nginx chay va tu khoi dong cung may
+      service:
+        name: nginx
+        state: started
+        enabled: true
+
+  handlers:
+    - name: reload nginx
+      service:
+        name: nginx
+        state: reloaded

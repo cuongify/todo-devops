@@ -22,7 +22,8 @@ services:
     # Mở cổng 443 của container ra cổng 443 của host
     # (client bên ngoài kết nối HTTPS vào đây)
     # Lưu ý: không map cổng 80 -> chỉ phục vụ HTTPS
-    ports:
+    # !override: thay han danh sach ports cua file goc (mac dinh compose noi them)
+    ports: !override
       - "443:443"
 
     # Mount file cấu hình vào container (read-only)
@@ -42,6 +43,7 @@ services:
   # (thông qua hostname nội bộ "grafana" trong Docker network)
   # ============================================================
   grafana:
+    ports: !reset []
     environment:
       # URL gốc mà Grafana dùng để sinh link, redirect, cookie...
       # Phải khớp domain HTTPS bên ngoài để:
@@ -49,3 +51,13 @@ services:
       #   - Cookie/asset URL đúng scheme + domain
       #   - Grafana Live (WebSocket) dùng đúng wss://grafana.canadan.link
       GF_SERVER_ROOT_URL: https://grafana.canadan.link
+
+  # Link trong email reset mat khau
+  backend:
+    environment:
+      APP_URL: https://todo.canadan.link
+
+  # Chi nghe tren localhost cua VPS (k6 / SSH tunnel)
+  prometheus:
+    ports: !override
+      - "127.0.0.1:9090:9090"

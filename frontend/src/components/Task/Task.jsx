@@ -3,25 +3,31 @@ import moment from 'moment';
 import "./task.css";
 import { useContext } from 'react';
 import TaskContext from '../../context/TaskContext';
+import TokenContext from '../../context/TokenContext';
+import axios from '../../Axios/axios.js';
 import DeleteIcon from '@mui/icons-material/Delete';
-function Task({ task, id }) {
+function Task({ task }) {
     const { dispatch } = useContext(TaskContext);
+    const { userToken } = useContext(TokenContext);
+    const config = { headers: { Authorization: `Bearer ${userToken}` } };
 
-    const handleRemove = (e) => {
+    const handleRemove = async (e) => {
         e.preventDefault();
-        
-
-        dispatch({
-            type: "REMOVE_TASK",
-            id
-        })
+        try {
+            await axios.delete(`/task/removeTask/${task._id}`, config);
+            dispatch({ type: "REMOVE_TASK", id: task._id });
+        } catch (error) {
+            console.log(error);
+        }
     }
 
-    const handleMarkDone = (e) => {
-        dispatch({
-            type: "MARK_DONE",
-            id
-        })
+    const handleMarkDone = async () => {
+        try {
+            const res = await axios.patch(`/task/updateTask/${task._id}`, { completed: !task.completed }, config);
+            dispatch({ type: "UPDATE_TASK", task: res.data });
+        } catch (error) {
+            console.log(error);
+        }
     }
     return (
         <div className='bg-slate-300 py-4 rounded-lg shadow-md flex items-center justify-center gap-2 mb-3'>

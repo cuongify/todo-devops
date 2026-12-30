@@ -18,9 +18,9 @@ function ForgotPassword() {
             setMessage(res.data.message);
             console.log(res.data.message);
         } catch (error) {
-            setError(error.response.data.message)
+            setError(error.response?.data?.message || error.message)
             console.log(error);
-            console.log(error.response.data.message);
+            
         }finally{
             setIsLoading(false)
         }

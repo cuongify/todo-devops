@@ -14,7 +14,7 @@ const createToken = (id) => {
 const loginUser = async (req,res) => {
     const {email, password} = req.body;
     try{
-        if(!email || !password){
+        if(typeof email !== "string" || typeof password !== "string" || !email || !password){
             return res.status(400).json({message: "Please enter all fields"})
         }
         const user = await userModel.findOne({email})
@@ -38,13 +38,13 @@ const loginUser = async (req,res) => {
 const registerUser = async (req,res) => {
     const {name, email, password} = req.body;
     try{
+        if (![name, email, password].every((v) => typeof v === "string" && v)) {
+            return res.status(400).json({message: "Please enter all fields"})
+        }
         //check if user already exists
         const exists = await userModel.findOne({email})
         if(exists){
             return res.status(400).json({message: "User already exists"})
-        }
-        if (validator.isEmpty(name) || validator.isEmpty(email) || validator.isEmpty(password)) {
-            return res.status(400).json({message: "Please enter all fields"})
         }
         if(!validator.isEmail(email)){
             return res.status(400).json({message: "Please enter a valid email"})

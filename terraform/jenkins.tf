@@ -18,6 +18,14 @@ resource "aws_security_group" "jenkins" {
     }
   }
 
+  ingress {
+    description = "HTTPS tu Cloudflare"
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
   # Outbound settings
   egress {
     from_port   = 0
@@ -37,6 +45,10 @@ resource "aws_instance" "jenkins" {
     volume_type = "gp3" # SSD gp3
   }
 
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   # Display on AWS console
   tags = {
     Name = "${var.project}-jenkins"
@@ -46,7 +58,7 @@ resource "aws_instance" "jenkins" {
 # Elastic IP - Ip tinh
 resource "aws_eip" "jenkins" {
   instance = aws_instance.jenkins.id # Attach EIP to public ip of VM instance
-  domain   = "vpc"                          # Phạm vi của EIP: VPC (Virtual Private Cloud).
+  domain   = "vpc"                   # Phạm vi của EIP: VPC (Virtual Private Cloud).
 }
 
 # Export public ip

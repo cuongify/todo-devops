@@ -24,7 +24,7 @@ function ResetPassword() {
                 const res = await axios.post("/forgotPassword/resetPassword", {token, password })
                 setMessage(res.data.message);
             } catch (error) {
-                setError(error.response.data.message)
+                setError(error.response?.data?.message || error.message)
             }finally{
                 setIsLoading(false)
             }

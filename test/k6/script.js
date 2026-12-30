@@ -153,22 +153,11 @@ export default function () {
       if (!added) return;
       tasksCreated.add(1);
 
-      // addTask không trả id -> lấy lại danh sách để tìm task vừa tạo
-      const listRes = http.get(`${BASE_URL}/api/task/getTask`, {
+      const id = addRes.json('task._id');
+      const delRes = http.del(`${BASE_URL}/api/task/removeTask/${id}`, null, {
         headers: authHeaders,
-        tags: { name: 'get_tasks' },
+        tags: { name: 'remove_task' },
       });
-      let created;
-      try { created = listRes.json().find((t) => t.title === title); } catch (e) { /* ignore */ }
-      if (!created) return;
-
-      // removeTask là GET nhưng đọc id từ body -> dùng http.request
-      const delRes = http.request(
-        'GET',
-        `${BASE_URL}/api/task/removeTask`,
-        JSON.stringify({ id: created._id }),
-        { headers: authHeaders, tags: { name: 'remove_task' } }
-      );
       if (check(delRes, { 'removeTask status 200': (r) => r.status === 200 })) {
         tasksDeleted.add(1);
       }

@@ -7,16 +7,8 @@ function AllTask() {
     return (
         <div>
             {
-                (tasks.length !==0) ? (
-                    tasks.map((task, index) => {
-                        return (
-                            <Task
-                                key={index}
-                                task={task}
-                                id={index}
-                            />
-                        )
-                    })
+                tasks.length !== 0 ? (
+                    tasks.map((task) => <Task key={task._id} task={task} />)
                 ) : (
                     <h1>No Task Found</h1>
                 )

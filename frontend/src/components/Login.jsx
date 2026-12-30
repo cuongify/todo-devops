@@ -15,7 +15,7 @@ function Login() {
             localStorage.setItem("authToken",JSON.stringify(result.data.token))
         } catch (error) {
             console.log(error);
-            setError({ message: error.response.data.message })
+            setError({ message: error.response?.data?.message || error.message })
         }
     }
 
