@@ -4,7 +4,7 @@ pipeline {
     options { disableConcurrentBuilds() }
     environment {
         DOCKERHUB = credentials('dockerhub')
-        VPS_HOST  = '47.131.38.53'
+        VPS_HOST  = '18.139.165.36'
         TAG       = "${env.BUILD_NUMBER}"
     }
 
