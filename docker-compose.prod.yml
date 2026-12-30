@@ -29,11 +29,11 @@ services:
     volumes:
       # Cấu hình cho domain todo.canadan.link
       # -> phục vụ React tĩnh + proxy /api/ tới backend
-      - ./nginx/todo.todo.canandan.link.conf:/etc/nginx/conf.d/todo.canadan.link.conf:ro
+      - ./nginx/todo.cananda.link.conf:/etc/nginx/conf.d/todo.canadan.link.conf:ro
 
       # Cấu hình cho domain grafana.canadan.link
       # -> proxy toàn bộ tới container grafana:3000 (có WebSocket)
-      - ./nginx/grafana.canandan.link.conf:/etc/nginx/conf.d/grafana.canadan.conf:ro
+      - ./nginx/grafana.cananda.link.conf:/etc/nginx/conf.d/grafana.canadan.conf:ro
 
       # Mount thư mục chứng chỉ SSL vào container (read-only)
       # -> Nginx dùng /etc/nginx/certs/origin.pem + origin.key
