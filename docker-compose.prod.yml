@@ -1,10 +1,54 @@
+#                     ┌─────────────────────────────────────────┐
+#                     │         Docker network (internal)       │
+#                     │                                         │
+# Client ── HTTPS──▶  frontend (Nginx) :443                     │
+#                     │   ├─ todo.canadan.link                  │
+#                     │   │    ├─ /      → file tĩnh React      │
+#                     │   │    └─ /api/  → backend:8000         │
+#                     │   │                                     │
+#                     │   └─ grafana.canadan.link               │
+#                     │        └─ /      → grafana:3000 (WS)    │
+#                     │                                         │
+#                     │  grafana :3000  (không map ra host)     │
+#                     │  backend :8000  (không map ra host)     │
+#                     └─────────────────────────────────────────┘
+
 services:
+  # ============================================================
+  # Service "frontend" — thực chất là container Nginx đóng vai trò
+  # reverse proxy + phục vụ file tĩnh React cho cả 2 domain
+  # ============================================================
   frontend:
+    # Mở cổng 443 của container ra cổng 443 của host
+    # (client bên ngoài kết nối HTTPS vào đây)
+    # Lưu ý: không map cổng 80 -> chỉ phục vụ HTTPS
     ports:
       - "443:443"
+
+    # Mount file cấu hình vào container (read-only)
     volumes:
-      - ./nginx/ssl.conf:/etc/nginx/conf.d/ssl.conf:ro
+      # Cấu hình cho domain todo.canadan.link
+      # -> phục vụ React tĩnh + proxy /api/ tới backend
+      - ./nginx/todo.todo.canandan.link.conf:/etc/nginx/conf.d/todo.canadan.link.conf:ro
+
+      # Cấu hình cho domain grafana.canadan.link
+      # -> proxy toàn bộ tới container grafana:3000 (có WebSocket)
+      - ./nginx/grafana.canandan.link.conf:/etc/nginx/conf.d/grafana.canadan.conf:ro
+
+      # Mount thư mục chứng chỉ SSL vào container (read-only)
+      # -> Nginx dùng /etc/nginx/certs/origin.pem + origin.key
       - ./certs:/etc/nginx/certs:ro
+
+  # ============================================================
+  # Service "grafana" — container Grafana
+  # Không map port ra host -> chỉ truy cập được qua Nginx
+  # (thông qua hostname nội bộ "grafana" trong Docker network)
+  # ============================================================
   grafana:
     environment:
+      # URL gốc mà Grafana dùng để sinh link, redirect, cookie...
+      # Phải khớp domain HTTPS bên ngoài để:
+      #   - Redirect sau login đúng https://grafana.canadan.link
+      #   - Cookie/asset URL đúng scheme + domain
+      #   - Grafana Live (WebSocket) dùng đúng wss://grafana.canadan.link
       GF_SERVER_ROOT_URL: https://grafana.canadan.link
