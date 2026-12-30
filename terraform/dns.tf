@@ -4,8 +4,8 @@ variable "cloudflare_zone_id" {
 
 resource "cloudflare_dns_record" "todo" {
   zone_id = var.cloudflare_zone_id
-  name = "todo"
-  type = "A"
+  name    = "todo"
+  type    = "A"
   content = aws_eip.app.public_ip
   proxied = true
   ttl     = 1
@@ -13,8 +13,8 @@ resource "cloudflare_dns_record" "todo" {
 
 resource "cloudflare_dns_record" "grafana" {
   zone_id = var.cloudflare_zone_id
-  name = "grafana"
-  type = "A"
+  name    = "grafana"
+  type    = "A"
   content = aws_eip.app.public_ip
   proxied = true
   ttl     = 1
@@ -35,6 +35,6 @@ output "app_url" {
 output "app_grafana_url" {
   value = "https://grafana.canadan.link"
 }
-output "jenkins_url" {
+output "jenkins_https_url" {
   value = "https://jenkins.canadan.link"
 }

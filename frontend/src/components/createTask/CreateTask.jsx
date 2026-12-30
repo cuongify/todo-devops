@@ -20,16 +20,12 @@ function CreateTask() {
             })
             //setToast(res.data)
             // showToast();
+            dispatch({ type: "ADD_TASK", task: res.data.task })
+            setTitle("")
+            setDescription("")
           } catch (error) {
             console.log(error);
           }
-        dispatch({
-            type: "ADD_TASK",
-            title,
-            description
-        })
-        setTitle("")
-        setDescription("")
     }
 
     // const showToast = () => {

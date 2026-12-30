@@ -3,19 +3,12 @@ import TaskContext from "../context/TaskContext";
 import CompletedTask from "./CompletedTask";
 function Completed() {
     const { tasks } = useContext(TaskContext);
+    const visible = tasks.filter((task) => task.completed);
     return (
         <div>
             {
-                (tasks.length !== 0) ? (
-                    tasks.map((task, index) => {
-                        return (
-                            task.completed && <CompletedTask
-                                key={index}
-                                task={task}
-                                id={index}
-                            />
-                        )
-                    })
+                visible.length !== 0 ? (
+                    visible.map((task) => <CompletedTask key={task._id} task={task} />)
                 ) : (
                     <h1>No Task Found</h1>
                 )

@@ -5,70 +5,81 @@ import bcrypt from "bcrypt"
 import dotenv from "dotenv"
 dotenv.config()
 
+const RESET_TOKEN_TTL_MS = 60 * 60 * 1000
+
+// Chỉ nhận chuỗi: chặn thiếu field và query injection kiểu {"$ne": null}
+const isFilledString = (value) => typeof value === "string" && value.length > 0
+
 // Route to handle "forgot password" request
 const forgotPassword = async (req, res) => {
     const { email } = req.body;
-    
-    // Check if email exists in the database
-    const user = await userModel.findOne({ email });
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+    if (!isFilledString(email)) {
+        return res.status(400).json({ message: 'Please enter your email' });
     }
-    
-    // Generate reset token
-    const resetToken = crypto.randomBytes(20).toString('hex');
-    user.resetToken = resetToken;
-    await user.save();
-    
-    //Send email with reset token
-    const resetUrl = `https://todo-app-b96a5.web.app/resetPassword?token=${resetToken}`;
-    var transporter = createTransport({
-        service: 'gmail',
-        host: 'smtp.gmail.com',
-        port: 465,
-        secure: true,
-        auth: {
-            user: process.env.GMAIL_USERNAME,
-            pass: process.env.GMAIL_PASSWORD
-        }
-    });
 
-    var mailOptions = {
-        from: 'alok.yadav6000@gmail.com',
-        to: email,
-        subject: "Reset Password",
-        html:`<h1>Reset Password</h1><h2>Click on the link to reset your password</h2><h3>${resetUrl}</h3>`
-    };
-
-    await transporter.sendMail(mailOptions, function (error, info) {
-        if (error) {
-            console.log(error);
-        } else {
-            console.log('Email sent: ' + info.response);
+    try {
+        // Check if email exists in the database
+        const user = await userModel.findOne({ email });
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
         }
-    });
-    
-    res.status(200).json({ message: 'A link to reset your password have been sent to your email.' });
-  };
-  
+
+        // Generate reset token
+        const resetToken = crypto.randomBytes(20).toString('hex');
+        user.resetToken = resetToken;
+        user.resetTokenExpires = new Date(Date.now() + RESET_TOKEN_TTL_MS);
+        await user.save();
+
+        //Send email with reset token
+        const appUrl = process.env.APP_URL || "http://localhost";
+        const resetUrl = `${appUrl}/resetPassword?token=${resetToken}`;
+        const transporter = createTransport({
+            service: 'gmail',
+            auth: {
+                user: process.env.GMAIL_USERNAME,
+                pass: process.env.GMAIL_PASSWORD
+            }
+        });
+
+        await transporter.sendMail({
+            from: process.env.GMAIL_USERNAME,
+            to: email,
+            subject: "Reset Password",
+            html: `<h1>Reset Password</h1><h2>Click on the link to reset your password</h2><h3><a href="${resetUrl}">${resetUrl}</a></h3>`
+        });
+
+        res.status(200).json({ message: 'A link to reset your password have been sent to your email.' });
+    } catch (error) {
+        console.log(error);
+        res.status(500).json({ message: 'Could not send the reset email' });
+    }
+};
+
 //  Route to handle password reset request
 const resetPassword = async (req, res) => {
     const { token, password } = req.body;
-    
-    // Verify reset token
-    console.log("token: ", token);
-    const user = await userModel.findOne({ resetToken:token });
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid token' });
+    if (!isFilledString(token) || !isFilledString(password)) {
+        return res.status(400).json({ message: 'Invalid token or password' });
     }
-    
-    // Update password
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(password, salt);
-    user.resetToken = null;
-    await user.save();
-    
-    res.status(200).json({ message: 'Password reset successful' });
-  };
- export {forgotPassword, resetPassword}
-  
+
+    try {
+        // Verify reset token
+        const user = await userModel.findOne({ resetToken: token, resetTokenExpires: { $gt: new Date() } });
+        if (!user) {
+            return res.status(400).json({ message: 'Invalid token' });
+        }
+
+        // Update password
+        const salt = await bcrypt.genSalt(10);
+        user.password = await bcrypt.hash(password, salt);
+        user.resetToken = undefined;
+        user.resetTokenExpires = undefined;
+        await user.save();
+
+        res.status(200).json({ message: 'Password reset successful' });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+export { forgotPassword, resetPassword }

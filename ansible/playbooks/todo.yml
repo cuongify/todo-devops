@@ -2,7 +2,7 @@
   hosts: todo
   become: true
   vars_files:
-    - vars.yml
+    - ../vars.yml
   vars:
     app_dir: /home/ubuntu/todo-devops
     cert_src_dir: "{{ lookup('env', 'HOME') }}/.secrets/canadan.link"
@@ -51,29 +51,18 @@
         force: true
     - name: Tạo file env cho backend
       template:
-        src: templates/backend.env.j2
+        src: ../templates/backend.env.j2
         dest: "{{ app_dir }}/backend/.env"
         owner: ubuntu
         mode: "0600"
     - name: Tao env file o root
       template:
-        src: templates/root.env.j2
+        src: ../templates/root.env.j2
         dest: "{{ app_dir }}/.env"
         owner: ubuntu
         mode: "0600"
     - name: Ap dung thay doi Docker ngay
       meta: flush_handlers
-    
-    - name: Keo image tu Docker hub
-      command: docker compose pull
-      args:
-        chdir: "{{ app_dir }}"
-    - name: Chay toan bo Container
-      command: docker compose up -d --no-build
-      args:
-        chdir: "{{ app_dir }}"
-    - name: Clean cac image de tiet kiem o dia
-      command: docker image prune -f
     
     - name: Thu muc chung chi
       file:
@@ -86,21 +75,30 @@
         src: "{{ cert_src_dir }}/origin.pem"
         dest: "{{ app_dir }}/certs/origin.pem"
         mode: "0644"
-      register: cert_pem
     - name: Chep origin key tu may local
       copy:
         src: "{{ cert_src_dir }}/origin.key"
         dest: "{{ app_dir }}/certs/origin.key"
         mode: "0600"
-      register: cert_key
       no_log: true
-    - name: Khoi dong lai frontend neu cert thay doi
-      command: docker compose restart frontend
+
+    - name: Keo image tu Docker hub
+      command: docker compose pull
       args:
         chdir: "{{ app_dir }}"
-      when: cert_pem.changed or cert_key.changed
+    - name: Chay toan bo Container
+      command: docker compose up -d --no-build
+      args:
+        chdir: "{{ app_dir }}"
+    - name: Clean cac image de tiet kiem o dia
+      command: docker image prune -f
+    # git pull thay file mount (inode moi) -> phai restart moi nhan cau hinh/cert moi
+    - name: Khoi dong lai frontend va prometheus
+      command: docker compose restart frontend prometheus
+      args:
+        chdir: "{{ app_dir }}"
   handlers:
     - name: Restart docker
       service:
         name: docker
-        state: started
+        state: restarted

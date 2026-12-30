@@ -37,10 +37,12 @@ pipeline {
                 sshagent(credentials: ['vps-ssh']) {
                     sh '''
                       ssh -o StrictHostKeyChecking=no ubuntu@$VPS_HOST \
-                        "cd ~/todo-devops && \
+                        "exec 9>~/.todo-deploy.lock && flock 9 && \
+                        cd ~/todo-devops && \
                         git pull origin main && \
                         docker compose pull backend frontend && \
                         docker compose up -d --no-build && \
+                        docker compose restart frontend prometheus && \
                         docker image prune -f"
                     '''
                 }

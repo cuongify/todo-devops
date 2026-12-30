@@ -60,6 +60,10 @@ resource "aws_instance" "app" {
   key_name               = aws_key_pair.deployer.key_name
   vpc_security_group_ids = [aws_security_group.web.id]
 
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   # O dia
   root_block_device {
     volume_size = 10
@@ -67,7 +71,7 @@ resource "aws_instance" "app" {
   }
 
   tags = {
-    name = var.project
+    Name = var.project
   }
 }
 
