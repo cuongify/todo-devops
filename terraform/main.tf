@@ -37,7 +37,7 @@ resource "aws_security_group" "web" {
   description = "SSH, HTTP, HTTPS, Grafana, Prometheus"
 
   dynamic "ingress" {
-    for_each = [22, 80, 443, 3000, 9090]
+    for_each = [22, 80, 443]
     content {
       from_port   = ingress.value
       to_port     = ingress.value

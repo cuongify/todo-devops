@@ -5,6 +5,7 @@
     - vars.yml
   vars:
     app_dir: /home/ubuntu/todo-devops
+    cert_src_dir: "{{ lookup('env', 'HOME') }}/.secrets/canadan.link"
   tasks:
     - name: Tao swap 1GB
       shell: |
@@ -71,6 +72,13 @@
       command: docker compose up -d --no-build
       args:
         chdir: "{{ app_dir }}"
+
+    - name: Khoi dong lai frontend neu cert thay doi
+      command: docker compose restart frontend
+      args:
+        chdir: "{{ app_dir }}"
+      when: cert_pem.changed or cert_key.changed
+
     - name: Clean cac image de tiet kiem o dia
       command: docker image prune -f
     
@@ -80,18 +88,19 @@
         state: directory
         owner: ubuntu
         mode: "0700"
-
-    - name: Chung chi Origin Cloudflare
+    - name: Chep origin cert tu may local
       copy:
-        content: "{{ origin_cert }}"
+        src: "{{ cert_src_dir }}/origin.pem"
         dest: "{{ app_dir }}/certs/origin.pem"
         mode: "0644"
+      register: cert_pem
 
-    - name: Private key Origin Cloudflare
+    - name: Chep origin key tu may local
       copy:
-        content: "{{ origin_key }}"
+        src: "{{ cert_src_dir }}/origin.key"
         dest: "{{ app_dir }}/certs/origin.key"
         mode: "0600"
+      register: cert_key
       no_log: true
   handlers:
     - name: Restart docker
