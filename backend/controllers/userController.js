@@ -69,8 +69,10 @@ const registerUser = async (req,res) => {
 const getUser = async (req,res) => {
     const id = req.user.id
     try{
-        const user = await userModel.find({_id:id})
-        res.status(200).json({user: user[0]})
+        const user = await userModel.findById(id)
+        // token con han nhung tai khoan khong con -> 401 de frontend dang xuat
+        if (!user) return res.status(401).json({message: "User does not exist"})
+        res.status(200).json({user})
     } catch(error){
         res.status(502).json({message: error.message})
     }
